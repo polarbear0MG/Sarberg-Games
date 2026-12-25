@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade Spinning Wheel Selector</title>
+  <style>
+    :root {
+      --bg-dark: #07090f;
+      --accent: #ffcc00;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      position: relative;
+    }
+
+    /* Full-screen background artwork (sharp) */
+    #backdrop {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      filter: brightness(0.75);
+      transition: background-image 0.35s ease, opacity 0.35s ease;
+      z-index: 0;
+    }
+
+    /* Left-side info & preview panel */
+    #stage {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 480px;
+      align-items: center;
+      padding: 40px 60px;
+      gap: 40px;
+    }
+
+    .preview-card {
+      max-width: 680px;
+      background: rgba(10, 14, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .snap-frame {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid rgba(255, 204, 0, 0.4);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .snap-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .meta-title {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .meta-sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    .meta-rom {
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .controls-hint {
+      margin-top: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Right-side spinning wheel */
+    #wheel-container {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .wheel-item {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      width: 340px;
+      height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center right;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      cursor: pointer;
+    }
+
+    .wheel-item img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.75));
+    }
+
+    .wheel-badge {
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-align: center;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .wheel-item.active .wheel-badge {
+      border-color: var(--accent);
+      box-shadow: 0 0 28px rgba(255, 204, 0, 0.45), 0 12px 28px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Toast for launch feedback */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 10;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="backdrop"></div>
+
+  <div id="stage">
+    <section class="preview-card">
+      <div class="snap-frame">
+        <img id="preview-snap" alt="Game preview" />
+      </div>
+      <h1 class="meta-title" id="preview-title"></h1>
+      <p class="meta-sub" id="preview-sub"></p>
+      <span class="meta-rom" id="preview-rom"></span>
+      <p class="controls-hint">
+        Use <strong>↑ / ↓</strong> arrows, <strong>mouse wheel</strong>, or click an item. Press <strong>Enter</strong> to launch.
+      </p>
+    </section>
+
+    <nav id="wheel-container" aria-label="Game Wheel"></nav>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const ART_DIR = "art/";
+
+    // 1. Game catalog (replace wheelImg / snapImg with your local paths or URLs)
+    const GAMES = [
+      {
+        rom: "letsgobowling",
+        title: "Let's Go Bowling",
+        year: 2026,
+        manufacturer: "Sarberg Games",
+        genre: "Sports / Bowling",
+        color: "#0284c7",
+        wheelImg: "",
+        snapImg: `${ART_DIR}lets_go_bowling_632x474.gif`,
+        bgImg: `${ART_DIR}tpb_bg.png`
+      },
+      {
+        rom: "fairwaygolf",
+        title: "GTee Golf",
+        year: 2026,
+        manufacturer: "GT Clubhouse",
+        genre: "Sports / Golf",
+        color: "#15803d",
+        wheelImg: "",
+        snapImg: `${ART_DIR}gt_clubhouse.png`,
+        bgImg: `${ART_DIR}golfmountain_bg.jpg`
+      },
+      {
+        rom: "Pool",
+        title: "Vale Pool",
+        year: 1988,
+        manufacturer: "Sarberg Games",
+        genre: "Sports / Pool",
+        color: "#b91c1c",
+        wheelImg: "",
+        snapImg: `${ART_DIR}vale_pool_image.png`,
+        bgImg: `${ART_DIR}pool_bg.png`
+      },
+      {
+        rom: "Glowkeeper",
+        title: "Glowkeeper",
+        year: 2026,
+        manufacturer: "Sarberg Games",
+        genre: "Kids",
+        color: "#0284c7",
+        wheelImg: "",
+        snapImg: `${ART_DIR}glowkeeper.png`,
+        bgImg: `${ART_DIR}Glowkeeper_bg.png`
+      },
+      {
+        rom: "pacman",
+        title: "Pac-Man",
+        year: 1980,
+        manufacturer: "Namco",
+        genre: "Maze",
+        color: "#ca8a04",
+        wheelImg: "",
+        snapImg: "",
+        bgImg: ""
+      },
+      {
+        rom: "sf2ce",
+        title: "Street Fighter II' CE",
+        year: 1992,
+        manufacturer: "Capcom",
+        genre: "Fighting",
+        color: "#7c3aed",
+        wheelImg: "",
+        snapImg: "",
+        bgImg: ""
+      },
+      {
+        rom: "mslug",
+        title: "Metal Slug",
+        year: 1996,
+        manufacturer: "Nazca / SNK",
+        genre: "Run & Gun",
+        color: "#15803d",
+        wheelImg: "",
+        snapImg: "",
+        bgImg: ""
+      },
+      {
+        rom: "galaga",
+        title: "Galaga",
+        year: 1981,
+        manufacturer: "Namco",
+        genre: "Shooter",
+        color: "#1d4ed8",
+        wheelImg: "",
+        snapImg: "",
+        bgImg: ""
+      },
+      {
+        rom: "dkong",
+        title: "Donkey Kong",
+        year: 1981,
+        manufacturer: "Nintendo",
+        genre: "Platformer",
+        color: "#c2410c",
+        wheelImg: "",
+        snapImg: "",
+        bgImg: ""
+      }
+    ];
+
+    function makePlaceholderSnap(game) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${game.color}" />
+              <stop offset="100%" stop-color="#090d16" />
+            </linearGradient>
+          </defs>
+          <rect width="800" height="600" fill="url(#g)" />
+          <text x="50%" y="46%" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="54" font-weight="900" text-anchor="middle">${game.title}</text>
+          <text x="50%" y="56%" fill="#e2e8f0" font-family="Consolas, monospace" font-size="24" text-anchor="middle">${game.year} • ${game.manufacturer}</text>
+        </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const VISIBLE_RANGE = 4;
+    const ARC_RADIUS_X = 110;
+    const ITEM_STEP_Y = 108;
+    const ANGLE_STEP_DEG = 10;
+
+    let selectedIndex = 0;
+    const wheelContainer = document.getElementById("wheel-container");
+    const backdropEl = document.getElementById("backdrop");
+    const previewSnapEl = document.getElementById("preview-snap");
+    const previewTitleEl = document.getElementById("preview-title");
+    const previewSubEl = document.getElementById("preview-sub");
+    const previewRomEl = document.getElementById("preview-rom");
+    const toastEl = document.getElementById("toast");
+
+    const itemEls = GAMES.map((game, idx) => {
+      const el = document.createElement("div");
+      el.className = "wheel-item";
+      el.addEventListener("click", () => {
+        if (idx === selectedIndex) {
+          launchSelected();
+        } else {
+          selectedIndex = idx;
+          renderWheel();
+        }
+      });
+
+      if (game.wheelImg) {
+        const img = document.createElement("img");
+        img.src = game.wheelImg;
+        img.alt = game.title;
+        el.appendChild(img);
+      } else {
+        const badge = document.createElement("div");
+        badge.className = "wheel-badge";
+        badge.style.background = `linear-gradient(135deg, ${game.color}, #111827)`;
+        badge.textContent = game.title;
+        el.appendChild(badge);
+      }
+
+      wheelContainer.appendChild(el);
+      return el;
+    });
+
+    function getWrappedOffset(index, center, total) {
+      let diff = index - center;
+      if (diff > total / 2) diff -= total;
+      if (diff < -total / 2) diff += total;
+      return diff;
+    }
+
+    function renderWheel() {
+      const total = GAMES.length;
+
+      itemEls.forEach((el, idx) => {
+        const offset = getWrappedOffset(idx, selectedIndex, total);
+        const absOffset = Math.abs(offset);
+
+        if (absOffset > VISIBLE_RANGE) {
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+          return;
+        }
+
+        const angleRad = (offset * ANGLE_STEP_DEG * Math.PI) / 180;
+        const x = (Math.cos(angleRad) - 1) * ARC_RADIUS_X * 1.4;
+        const y = offset * ITEM_STEP_Y;
+        const scale = Math.max(0.55, 1.08 - absOffset * 0.14);
+        const rotateDeg = offset * 6;
+        const opacity = Math.max(0.15, 1 - absOffset * 0.24);
+
+        el.classList.toggle("active", offset === 0);
+        el.style.pointerEvents = "auto";
+        el.style.opacity = opacity.toFixed(2);
+        el.style.zIndex = String(100 - absOffset);
+        el.style.transform = `translate3d(${x}px, calc(-50% + ${y}px), 0) rotate(${rotateDeg}deg) scale(${scale})`;
+      });
+
+      const active = GAMES[selectedIndex];
+      const fallbackSnap = makePlaceholderSnap(active);
+      const snapSrc = active.snapImg || fallbackSnap;
+      const bgSrc = active.bgImg || snapSrc;
+
+      previewSnapEl.onerror = () => {
+        previewSnapEl.onerror = null;
+        previewSnapEl.src = fallbackSnap;
+      };
+
+      previewSnapEl.src = snapSrc;
+      backdropEl.style.backgroundImage = `url("${bgSrc}")`;
+      previewTitleEl.textContent = active.title;
+      previewSubEl.textContent = `${active.year} • ${active.manufacturer} • ${active.genre}`;
+      previewRomEl.textContent = `ROM: ${active.rom}.zip`;
+    }
+
+    function step(delta) {
+      selectedIndex = (selectedIndex + delta + GAMES.length) % GAMES.length;
+      renderWheel();
+    }
+
+    function launchSelected() {
+      const active = GAMES[selectedIndex];
+      toastEl.textContent = `Launch command: mame ${active.rom}`;
+      toastEl.classList.add("show");
+      clearTimeout(launchSelected._t);
+      launchSelected._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "s") step(1);
+      else if (e.key === "ArrowUp" || e.key === "w") step(-1);
+      else if (e.key === "Enter") launchSelected();
+    });
+
+    window.addEventListener(
+      "wheel",
+      (e) => {
+        if (Math.abs(e.deltaY) < 10) return;
+        step(e.deltaY > 0 ? 1 : -1);
+      },
+      { passive: true }
+    );
+
+    renderWheel();
+  </script>
+</body>
+</html>
+```[cite: 8, 19, 20, 21]

@@ -1,0 +1,6 @@
+{
+  "name": "Darts Tennis Broadcast",
+  "description": "Championship tournament broadcast interface for Darts Tennis with live score tracking, animated court, oche-ready tablet keypad, shot trace dartboard, and optional player cam replay.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

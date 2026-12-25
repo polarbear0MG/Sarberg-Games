@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-stadium: #07100c;
+  --color-surface: #0e1c16;
+  --color-surface-elevated: #14271f;
+  --color-wimbledon: #0b3a27;
+  --color-wimbledon-border: #1b5e41;
+  --color-lime-ball: #d8f23a;
+  --color-gold-drama: #f5b935;
+  --color-team-a: #f8faf9;
+  --color-team-b: #f6a21c;
+}
+
+@layer base {
+  html, body {
+    background-color: #07100c;
+    color: #f2f6f4;
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes broadcastSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes impactPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+  28% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -56%) scale(0.96);
+  }
+}
+
+@keyframes tensionBorder {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(245, 185, 53, 0.45), 0 12px 32px rgba(245, 185, 53, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(245, 185, 53, 0.85), 0 12px 38px rgba(245, 185, 53, 0.24);
+  }
+}
+
+@keyframes chalkDraw {
+  0% {
+    stroke-dashoffset: 48;
+    opacity: 0.35;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.font-chalk {
+  font-family: "Cabin Sketch", "Barlow Condensed", cursive, sans-serif;
+}
+
+.chalkboard-surface {
+  background-color: #16211c;
+  background-image:
+    radial-gradient(ellipse at 24% 18%, rgba(255, 255, 255, 0.055), transparent 45%),
+    radial-gradient(ellipse at 76% 68%, rgba(216, 242, 58, 0.03), transparent 48%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.02), rgba(0, 0, 0, 0.34)),
+    repeating-linear-gradient(
+      -8deg,
+      rgba(255, 255, 255, 0.008) 0px,
+      rgba(255, 255, 255, 0.008) 2px,
+      transparent 2px,
+      transparent 7px
+    );
+}
+
+.chalk-frame {
+  border: 6px solid #3c291d;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 8px 28px rgba(0, 0, 0, 0.45),
+    0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.chalk-text {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.chalk-stroke-1 {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 0;
+  animation: chalkDraw 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.chalk-stroke-2 {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 0;
+  animation: chalkDraw 220ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+.chalk-strike {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: chalkDraw 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-broadcast-in {
+  animation: broadcastSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-impact-pop {
+  animation: impactPop 1600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tension-glow {
+  animation: tensionBorder 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-broadcast-in,
+  .animate-impact-pop,
+  .tension-glow,
+  .chalk-stroke-1,
+  .chalk-stroke-2,
+  .chalk-strike {
+    animation: none;
+  }
+}
+
+/* Custom subtle scrollbars for broadcast feed & drawers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
